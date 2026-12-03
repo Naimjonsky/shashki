@@ -54,16 +54,16 @@ export function PlayerBar({
 
   return (
     <div
-      className={`flex items-center justify-between gap-4 px-4 py-2.5 rounded-lg border transition-colors duration-150 ${
+      className={`min-h-[58px] flex items-center justify-between gap-3 px-3.5 sm:px-4 py-2 rounded-lg border transition-colors duration-150 ${
         isActiveTurn && status === 'PLAYING'
-          ? 'bg-[#2B231D] border-[#C88A3B]/60'
-          : 'bg-[#211B18] border-[#F5EFE6]/10'
+          ? 'bg-[#FDFBF7] dark:bg-[#2B231D] border-[#B87625] dark:border-[#C88A3B]/60'
+          : 'bg-white dark:bg-[#211B18] border-[#2A201A]/12 dark:border-[#F5EFE6]/10'
       }`}
     >
       <div className="flex items-center gap-3 min-w-0">
         {/* Piece swatch */}
         <span
-          className={`w-6 h-6 rounded-full shrink-0 border ${
+          className={`w-6 h-6 rounded-full shrink-0 border board-preserve-colors ${
             color === 'white'
               ? 'bg-[#F3E9D8] border-[#B59F7E]'
               : 'bg-[#1A1513] border-[#4A3F38]'
@@ -73,27 +73,35 @@ export function PlayerBar({
 
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-sm text-[#F5EFE6] truncate">
+            <span className="font-semibold text-sm text-[#1E1814] dark:text-[#F5EFE6] truncate">
               {slot ? slot.name : 'Ожидание игрока...'}
             </span>
             {isYou && (
-              <span className="text-xs text-[#E3AF5B] shrink-0">Вы</span>
+              <span className="text-xs font-medium text-[#9A5F1A] dark:text-[#E3AF5B] shrink-0">
+                Вы
+              </span>
             )}
           </div>
-          <div className="flex items-center gap-2 text-xs text-[#B7A99A]">
+          <div className="flex items-center gap-1.5 text-xs text-[#6B5D50] dark:text-[#B7A99A] whitespace-nowrap truncate">
             <span>{colorLabel}</span>
             {slot && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className={slot.connected ? 'text-[#89B88B]' : 'text-[#D08A6C]'}>
-                  {slot.connected ? 'В сети' : 'Переподключение'}
+                <span
+                  className={
+                    slot.connected
+                      ? 'text-[#2D6E3B] dark:text-[#89B88B]'
+                      : 'text-[#A8472D] dark:text-[#D08A6C]'
+                  }
+                >
+                  {slot.connected ? 'В сети' : 'Не в сети'}
                 </span>
               </>
             )}
             {capturedCount > 0 && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="tabular-nums text-[#F5EFE6]/85">
+                <span className="tabular-nums text-[#1E1814]/85 dark:text-[#F5EFE6]/85">
                   Срублено: {capturedCount}
                 </span>
               </>
@@ -104,7 +112,7 @@ export function PlayerBar({
 
       <div className="flex items-center gap-3 shrink-0">
         {status === 'PLAYING' && isActiveTurn && (
-          <span className="text-xs font-medium text-[#E3AF5B] whitespace-nowrap">
+          <span className="text-xs font-medium text-[#9A5F1A] dark:text-[#E3AF5B] whitespace-nowrap">
             {isYou ? 'Ваш ход' : 'Ходит'}
           </span>
         )}
@@ -113,10 +121,10 @@ export function PlayerBar({
           <div
             className={`px-2.5 py-1 rounded font-mono text-sm font-semibold tabular-nums border ${
               lowTime
-                ? 'bg-[#42201C] border-[#D96B52]/50 text-[#FFB4A2]'
+                ? 'bg-[#FDECE9] dark:bg-[#42201C] border-[#C94A38]/45 dark:border-[#D96B52]/50 text-[#8F281B] dark:text-[#FFB4A2]'
                 : isActiveTurn && status === 'PLAYING'
-                  ? 'bg-[#171311] border-[#C88A3B]/50 text-[#F5EFE6]'
-                  : 'bg-[#171311]/70 border-[#F5EFE6]/10 text-[#B7A99A]'
+                  ? 'bg-[#F6F2EB] dark:bg-[#171311] border-[#B87625]/60 dark:border-[#C88A3B]/50 text-[#1E1814] dark:text-[#F5EFE6]'
+                  : 'bg-[#F6F2EB]/70 dark:bg-[#171311]/70 border-[#2A201A]/12 dark:border-[#F5EFE6]/10 text-[#6B5D50] dark:text-[#B7A99A]'
             }`}
           >
             {formatClock(displayMs)}

@@ -1,4 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeftRight,
+  Minimize2,
+  Moon,
+  RotateCcw,
+  Sun,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { CheckersBoard } from './components/CheckersBoard';
 import { LobbyView } from './components/LobbyView';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -8,19 +17,29 @@ import { RoomSidebar } from './components/RoomSidebar';
 import { RulesModal } from './components/RulesModal';
 import {
   getSavedPlayerName,
+  savePlayerName,
   useCheckersSocket,
 } from './hooks/useCheckersSocket';
 import { useOnlineStatus } from './hooks/usePWAInstall';
+import { useTheme } from './hooks/useTheme';
+import { chooseBotStep, type BotDifficulty } from './shared/bot';
 import {
   applyLegalStep,
   countPieces,
   createInitialBoard,
+  oppositeColor,
   toAlgebraic,
   type Coord,
   type PlayerColor,
 } from './shared/checkers';
-import type { RoomState } from './shared/protocol';
+import type { RoomState, SidePreference } from './shared/protocol';
 import { soundFX } from './utils/sound';
+
+interface BotSessionConfig {
+  difficulty: BotDifficulty;
+  botColor: PlayerColor;
+  humanName: string;
+}
 
 function getInitialUrlRoom(): string {
   try {
@@ -31,9 +50,26 @@ function getInitialUrlRoom(): string {
   }
 }
 
-function createLocalOfflineRoom(): RoomState {
+function getBotDisplayName(difficulty: BotDifficulty): string {
+  if (difficulty === 'easy') return 'Бот · Лёгкий';
+  if (difficulty === 'medium') return 'Бот · Средний';
+  return 'Бот · Сложный';
+}
+
+function createLocalOfflineRoom(bot: BotSessionConfig | null = null): RoomState {
+  const whiteName = bot
+    ? bot.botColor === 'white'
+      ? getBotDisplayName(bot.difficulty)
+      : bot.humanName
+    : 'Белые';
+  const blackName = bot
+    ? bot.botColor === 'black'
+      ? getBotDisplayName(bot.difficulty)
+      : bot.humanName
+    : 'Чёрные';
+
   return {
-    id: 'LOCAL',
+    id: bot ? 'BOT' : 'LOCAL',
     status: 'PLAYING',
     board: createInitialBoard(),
     turn: 'white',
@@ -43,8 +79,8 @@ function createLocalOfflineRoom(): RoomState {
     moveHistory: [],
     lastMoveCoords: null,
     players: {
-      white: { clientId: 'local-white', name: 'Белые', connected: true },
-      black: { clientId: 'local-black', name: 'Чёрные', connected: true },
+      white: { clientId: 'local-white', name: whiteName, connected: true },
+      black: { clientId: 'local-black', name: blackName, connected: true },
     },
     spectatorCount: 0,
     winner: null,
@@ -78,6 +114,7 @@ export default function App() {
     sendChat,
   } = useCheckersSocket();
 
+  const { theme, toggleTheme } = useTheme();
   const isOnline = useOnlineStatus();
   const [initialUrlRoom] = useState<string>(() => getInitialUrlRoom());
   const [savedName] = useState<string>(() => getSavedPlayerName());
@@ -85,16 +122,21 @@ export default function App() {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [manualFlip, setManualFlip] = useState(false);
   const [muted, setMuted] = useState<boolean>(() => soundFX.isMuted());
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [localRoom, setLocalRoom] = useState<RoomState | null>(null);
   const [localPendingPromoted, setLocalPendingPromoted] = useState(false);
+  const [botConfig, setBotConfig] = useState<BotSessionConfig | null>(null);
 
-  const isLocalOffline = !onlineRoom && localRoom !== null;
+  const isBotGame = !onlineRoom && localRoom !== null && botConfig !== null;
+  const isLocalOffline = !onlineRoom && localRoom !== null && botConfig === null;
   const activeRoom = onlineRoom ?? localRoom;
   const activeRole: PlayerColor | 'spectator' | null = onlineRoom
     ? onlineRole
     : localRoom
-      ? localRoom.turn
+      ? botConfig
+        ? oppositeColor(botConfig.botColor)
+        : localRoom.turn
       : null;
 
   // Automatically rejoin on refresh if player already has a saved name & ?room= in URL
@@ -111,12 +153,91 @@ export default function App() {
     }
   }, [autoJoined, initialUrlRoom, savedName, connectionStatus, onlineRoom, joinRoom]);
 
-  // Reset manual flip when entering a new room or changing online role
+  // Reset manual flip when entering a new room or changing role
   useEffect(() => {
     setManualFlip(false);
-  }, [onlineRoom?.id, onlineRole]);
+  }, [onlineRoom?.id, onlineRole, botConfig?.botColor]);
 
-  const defaultFlipped = onlineRoom ? onlineRole === 'black' : false;
+  // Sync browser native fullscreen exit (e.g. Esc or swipe)
+  useEffect(() => {
+    const onFsChange = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element };
+      if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+        setIsFullscreen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  const toggleFullscreen = useCallback(async () => {
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element;
+      webkitExitFullscreen?: () => Promise<void>;
+    };
+    const rootEl = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void>;
+    };
+
+    if (!isFullscreen) {
+      setIsFullscreen(true);
+      try {
+        if (rootEl.requestFullscreen) {
+          await rootEl.requestFullscreen();
+        } else if (rootEl.webkitRequestFullscreen) {
+          await rootEl.webkitRequestFullscreen();
+        }
+      } catch {
+        // Fallback layout fullscreen still works on iOS Safari / embedded iframes
+      }
+    } else {
+      setIsFullscreen(false);
+      try {
+        if (doc.fullscreenElement && doc.exitFullscreen) {
+          await doc.exitFullscreen();
+        } else if (doc.webkitFullscreenElement && doc.webkitExitFullscreen) {
+          await doc.webkitExitFullscreen();
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }, [isFullscreen]);
+
+  const exitFullscreenIfActive = useCallback(() => {
+    if (!isFullscreen) return;
+    setIsFullscreen(false);
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element;
+      webkitExitFullscreen?: () => Promise<void>;
+    };
+    try {
+      if (doc.fullscreenElement && doc.exitFullscreen) {
+        void doc.exitFullscreen();
+      } else if (doc.webkitFullscreenElement && doc.webkitExitFullscreen) {
+        void doc.webkitExitFullscreen();
+      }
+    } catch {
+      // ignore
+    }
+  }, [isFullscreen]);
+
+  const defaultFlipped = onlineRoom
+    ? onlineRole === 'black'
+    : botConfig
+      ? botConfig.botColor === 'white'
+      : false;
   const flipped = manualFlip ? !defaultFlipped : defaultFlipped;
 
   const topColor: PlayerColor = flipped ? 'white' : 'black';
@@ -137,18 +258,69 @@ export default function App() {
   };
 
   const handleStartLocalGame = useCallback(() => {
+    setBotConfig(null);
     setLocalPendingPromoted(false);
     setManualFlip(false);
-    setLocalRoom(createLocalOfflineRoom());
+    setLocalRoom(createLocalOfflineRoom(null));
   }, []);
 
+  const handleStartBotGame = useCallback(
+    (playerName: string, difficulty: BotDifficulty, preferredSide: SidePreference) => {
+      const cleanedName = playerName.trim() || 'Вы';
+      savePlayerName(cleanedName);
+
+      const humanColor: PlayerColor =
+        preferredSide === 'white' || preferredSide === 'black'
+          ? preferredSide
+          : Math.random() < 0.5
+            ? 'white'
+            : 'black';
+      const nextBot: BotSessionConfig = {
+        difficulty,
+        botColor: oppositeColor(humanColor),
+        humanName: cleanedName,
+      };
+      setBotConfig(nextBot);
+      setLocalPendingPromoted(false);
+      setManualFlip(false);
+      setLocalRoom(createLocalOfflineRoom(nextBot));
+    },
+    [],
+  );
+
+  const handleBotRematch = useCallback(() => {
+    if (!botConfig) return;
+    const swappedBot: BotSessionConfig = {
+      ...botConfig,
+      botColor: oppositeColor(botConfig.botColor),
+    };
+    setBotConfig(swappedBot);
+    setLocalPendingPromoted(false);
+    setManualFlip(false);
+    setLocalRoom(createLocalOfflineRoom(swappedBot));
+  }, [botConfig]);
+
+  const handleBotResign = useCallback(() => {
+    if (!localRoom || !botConfig || localRoom.status !== 'PLAYING') return;
+    const humanColor = oppositeColor(botConfig.botColor);
+    soundFX.playGameEnd();
+    setLocalRoom({
+      ...localRoom,
+      status: 'FINISHED',
+      winner: botConfig.botColor,
+      winReason: humanColor === 'white' ? 'Белые сдались' : 'Чёрные сдались',
+    });
+  }, [localRoom, botConfig]);
+
   const handleLeaveActive = useCallback(() => {
+    exitFullscreenIfActive();
     if (onlineRoom) {
       leaveRoom();
     }
     setLocalRoom(null);
+    setBotConfig(null);
     setLocalPendingPromoted(false);
-  }, [onlineRoom, leaveRoom]);
+  }, [onlineRoom, leaveRoom, exitFullscreenIfActive]);
 
   const handleLocalMove = useCallback(
     (from: Coord, to: Coord) => {
@@ -224,6 +396,35 @@ export default function App() {
     [localRoom, localPendingPromoted],
   );
 
+  // Automated Bot turn loop (handles single moves and step-by-step multi-captures)
+  useEffect(() => {
+    if (
+      onlineRoom ||
+      !localRoom ||
+      !botConfig ||
+      localRoom.status !== 'PLAYING' ||
+      localRoom.turn !== botConfig.botColor
+    ) {
+      return;
+    }
+
+    const delay = localRoom.chainPos ? 300 : 420;
+    const timer = window.setTimeout(() => {
+      const choice = chooseBotStep(
+        localRoom.board,
+        localRoom.turn,
+        localRoom.chainPos,
+        localRoom.struckInChain,
+        botConfig.difficulty,
+      );
+      if (choice) {
+        handleLocalMove(choice.from, choice.to);
+      }
+    }, delay);
+
+    return () => window.clearTimeout(timer);
+  }, [onlineRoom, localRoom, botConfig, handleLocalMove]);
+
   const handleHeaderAction = () => {
     if (activeRoom) {
       handleLeaveActive();
@@ -235,63 +436,87 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#171311] text-[#F5EFE6]">
+    <div className="min-h-screen flex flex-col bg-[#F6F2EB] text-[#1E1814] dark:bg-[#171311] dark:text-[#F5EFE6] transition-colors duration-150">
       {/* Top Bar Contract: Brand — Nav Links — 1 Primary Action */}
-      <header className="border-b border-[#F5EFE6]/10 bg-[#1B1613]">
-        <div className="max-w-[1160px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
-          <button
-            type="button"
-            onClick={() => {
-              if (activeRoom) handleLeaveActive();
-            }}
-            className="font-display text-2xl font-bold tracking-tight text-[#F5EFE6] whitespace-nowrap shrink-0 hover:text-[#E3AF5B] transition-colors"
-          >
-            Шашечный клуб
-          </button>
-
-          <nav className="flex items-center gap-4 sm:gap-6 text-sm font-medium text-[#C9BAA8]">
-            <button
-              type="button"
-              onClick={() => setRulesOpen(true)}
-              className="hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0"
-            >
-              Правила
-            </button>
-            {activeRoom && (
+      {!isFullscreen && (
+        <>
+          <header className="border-b border-[#2A201A]/12 dark:border-[#F5EFE6]/10 bg-[#EFE9DF] dark:bg-[#1B1613]">
+            <div className="max-w-[1160px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
               <button
                 type="button"
-                onClick={handleLeaveActive}
-                className="hidden sm:inline-block hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0"
+                onClick={() => {
+                  if (activeRoom) handleLeaveActive();
+                }}
+                className="font-display text-2xl font-bold tracking-tight text-[#1E1814] dark:text-[#F5EFE6] whitespace-nowrap shrink-0 hover:text-[#9A5F1A] dark:hover:text-[#E3AF5B] transition-colors"
               >
-                В лобби
+                Шашечный клуб
               </button>
-            )}
-            <PWAInstallButton />
-          </nav>
 
-          <div className="shrink-0">
-            <button
-              type="button"
-              onClick={handleHeaderAction}
-              className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#C88A3B] text-[#171311] hover:bg-[#D79949] transition-colors whitespace-nowrap shrink-0"
-            >
-              {activeRoom
-                ? 'Новая игра'
-                : isOnline && connectionStatus === 'connected'
-                  ? 'Быстрая игра'
-                  : 'Играть офлайн'}
-            </button>
-          </div>
-        </div>
-      </header>
+              <nav className="flex items-center gap-3 sm:gap-5 text-sm font-medium text-[#5C5044] dark:text-[#C9BAA8]">
+                <button
+                  type="button"
+                  onClick={() => setRulesOpen(true)}
+                  className="hover:text-[#1E1814] dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0"
+                >
+                  Правила
+                </button>
+                {activeRoom && (
+                  <button
+                    type="button"
+                    onClick={handleLeaveActive}
+                    className="hidden sm:inline-block hover:text-[#1E1814] dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    В лобби
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={
+                    theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'
+                  }
+                  title={
+                    theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'
+                  }
+                  className="inline-flex items-center gap-1.5 hover:text-[#1E1814] dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0"
+                >
+                  {theme === 'dark' ? (
+                    <Sun className="w-4 h-4 text-[#E3AF5B]" />
+                  ) : (
+                    <Moon className="w-4 h-4 text-[#9A5F1A]" />
+                  )}
+                  <span className="hidden md:inline">
+                    {theme === 'dark' ? 'Светлая' : 'Тёмная'}
+                  </span>
+                </button>
+                <PWAInstallButton />
+              </nav>
 
-      <OfflineIndicator />
+              <div className="shrink-0">
+                <button
+                  type="button"
+                  onClick={handleHeaderAction}
+                  className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#C88A3B] text-[#171311] hover:bg-[#D79949] transition-colors whitespace-nowrap shrink-0"
+                >
+                  {activeRoom
+                    ? 'Новая игра'
+                    : isOnline && connectionStatus === 'connected'
+                      ? 'Быстрая игра'
+                      : 'Играть офлайн'}
+                </button>
+              </div>
+            </div>
+          </header>
 
-      {/* Reconnecting banner when online device temporarily loses WebSocket */}
-      {isOnline && connectionStatus === 'reconnecting' && (
-        <div className="bg-[#382716] border-b border-[#C88A3B]/40 px-4 py-2 text-center text-xs text-[#F3D19B]">
-          Связь с сервером прервана. Переподключение...
-        </div>
+          <OfflineIndicator />
+
+          {/* Reconnecting banner when online device temporarily loses WebSocket */}
+          {isOnline && connectionStatus === 'reconnecting' && (
+            <div className="bg-[#F6E6CF] dark:bg-[#382716] border-b border-[#B87625]/35 dark:border-[#C88A3B]/40 px-4 py-2 text-center text-xs text-[#6B4212] dark:text-[#F3D19B]">
+              Связь с сервером прервана. Переподключение...
+            </div>
+          )}
+        </>
       )}
 
       {/* Main Content */}
@@ -299,9 +524,9 @@ export default function App() {
         <div className="flex-1">
           {initialUrlRoom && !savedName && (
             <div className="max-w-[1160px] mx-auto px-4 sm:px-6 pt-6">
-              <div className="px-4 py-3 rounded-lg bg-[#231D1A] border border-[#C88A3B]/40 text-sm text-[#F5EFE6]">
+              <div className="px-4 py-3 rounded-lg bg-white dark:bg-[#231D1A] border border-[#B87625]/45 dark:border-[#C88A3B]/40 text-sm text-[#1E1814] dark:text-[#F5EFE6]">
                 Вас пригласили в партию — комната{' '}
-                <span className="font-mono font-semibold text-[#E3AF5B]">
+                <span className="font-mono font-semibold text-[#9A5F1A] dark:text-[#E3AF5B]">
                   {initialUrlRoom}
                 </span>
                 . Введите имя и нажмите «Войти в комнату».
@@ -315,29 +540,155 @@ export default function App() {
             isConnected={isOnline && connectionStatus === 'connected'}
             errorMessage={errorMessage}
             onCreateRoom={(name, side, time) => {
+              setBotConfig(null);
               setLocalRoom(null);
               createRoom(name, side, time);
             }}
             onJoinRoom={(code, name) => {
+              setBotConfig(null);
               setLocalRoom(null);
               joinRoom(code, name);
             }}
+            onStartBotGame={handleStartBotGame}
             onStartLocalGame={handleStartLocalGame}
             onOpenRules={() => setRulesOpen(true)}
           />
         </div>
+      ) : isFullscreen ? (
+        <main className="flex-1 min-h-dvh w-full flex flex-col justify-center px-3 sm:px-6 py-3">
+          <div className="w-full max-w-[min(94vw,calc(100dvh-205px))] mx-auto space-y-2">
+            {/* Compact Fullscreen Toolbar */}
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setManualFlip((f) => !f)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white dark:bg-[#211B18] border border-[#2A201A]/15 dark:border-[#F5EFE6]/10 text-[#5C5044] dark:text-[#C9BAA8] hover:text-[#1E1814] dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap"
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Перевернуть</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white dark:bg-[#211B18] border border-[#2A201A]/15 dark:border-[#F5EFE6]/10 text-[#5C5044] dark:text-[#C9BAA8] hover:text-[#1E1814] dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap"
+                >
+                  {muted ? (
+                    <VolumeX className="w-3.5 h-3.5" />
+                  ) : (
+                    <Volume2 className="w-3.5 h-3.5" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {muted ? 'Без звука' : 'Звук'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={
+                    theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'
+                  }
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white dark:bg-[#211B18] border border-[#2A201A]/15 dark:border-[#F5EFE6]/10 text-[#5C5044] dark:text-[#C9BAA8] hover:text-[#1E1814] dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap"
+                >
+                  {theme === 'dark' ? (
+                    <Sun className="w-3.5 h-3.5 text-[#E3AF5B]" />
+                  ) : (
+                    <Moon className="w-3.5 h-3.5 text-[#9A5F1A]" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {theme === 'dark' ? 'Светлая' : 'Тёмная'}
+                  </span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {activeRoom.status === 'FINISHED' && (
+                  <button
+                    type="button"
+                    onClick={
+                      isBotGame
+                        ? handleBotRematch
+                        : isLocalOffline
+                          ? handleStartLocalGame
+                          : requestRematch
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#C88A3B] text-[#171311] font-semibold hover:bg-[#D79949] transition-colors whitespace-nowrap"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Ещё раз</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void toggleFullscreen()}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white dark:bg-[#211B18] border border-[#B87625]/50 dark:border-[#C88A3B]/45 text-[#9A5F1A] dark:text-[#E3AF5B] hover:bg-[#C88A3B]/10 transition-colors whitespace-nowrap"
+                >
+                  <Minimize2 className="w-3.5 h-3.5" />
+                  <span>Выйти</span>
+                </button>
+              </div>
+            </div>
+
+            <PlayerBar
+              color={topColor}
+              slot={activeRoom.players[topColor]}
+              isYou={!isLocalOffline && activeRole === topColor}
+              isActiveTurn={activeRoom.turn === topColor}
+              status={activeRoom.status}
+              capturedCount={topColor === 'white' ? capturedByWhite : capturedByBlack}
+              timeControlSec={activeRoom.timeControlSec}
+              clockMs={
+                topColor === 'white'
+                  ? activeRoom.clocks.whiteMs
+                  : activeRoom.clocks.blackMs
+              }
+              lastTickAt={activeRoom.clocks.lastTickAt}
+            />
+
+            <CheckersBoard
+              board={activeRoom.board}
+              turn={activeRoom.turn}
+              yourRole={activeRole}
+              status={activeRoom.status}
+              chainPos={activeRoom.chainPos}
+              struckInChain={activeRoom.struckInChain}
+              lastMoveCoords={activeRoom.lastMoveCoords}
+              flipped={flipped}
+              isFullscreen
+              onMove={isLocalOffline || isBotGame ? handleLocalMove : sendMove}
+            />
+
+            <PlayerBar
+              color={bottomColor}
+              slot={activeRoom.players[bottomColor]}
+              isYou={!isLocalOffline && activeRole === bottomColor}
+              isActiveTurn={activeRoom.turn === bottomColor}
+              status={activeRoom.status}
+              capturedCount={
+                bottomColor === 'white' ? capturedByWhite : capturedByBlack
+              }
+              timeControlSec={activeRoom.timeControlSec}
+              clockMs={
+                bottomColor === 'white'
+                  ? activeRoom.clocks.whiteMs
+                  : activeRoom.clocks.blackMs
+              }
+              lastTickAt={activeRoom.clocks.lastTickAt}
+            />
+          </div>
+        </main>
       ) : (
-        <main className="flex-1 max-w-[1160px] w-full mx-auto px-4 sm:px-6 py-5 lg:py-8">
+        <main className="flex-1 max-w-[1160px] w-full mx-auto px-4 sm:px-6 py-4 lg:py-8">
           {errorMessage && (
             <div
               role="alert"
-              className="mb-4 px-4 py-2.5 rounded-lg bg-[#42201C] border border-[#D96B52]/40 flex items-center justify-between gap-4 text-xs text-[#FFB4A2]"
+              className="mb-4 px-4 py-2.5 rounded-lg bg-[#FDECE9] dark:bg-[#42201C] border border-[#C94A38]/35 dark:border-[#D96B52]/40 flex items-center justify-between gap-4 text-xs text-[#8F281B] dark:text-[#FFB4A2]"
             >
               <span>{errorMessage}</span>
               <button
                 type="button"
                 onClick={clearError}
-                className="text-[#F5EFE6] hover:underline shrink-0"
+                className="text-[#1E1814] dark:text-[#F5EFE6] hover:underline shrink-0"
               >
                 Скрыть
               </button>
@@ -372,7 +723,8 @@ export default function App() {
                 struckInChain={activeRoom.struckInChain}
                 lastMoveCoords={activeRoom.lastMoveCoords}
                 flipped={flipped}
-                onMove={isLocalOffline ? handleLocalMove : sendMove}
+                onToggleFullscreen={() => void toggleFullscreen()}
+                onMove={isLocalOffline || isBotGame ? handleLocalMove : sendMove}
               />
 
               <PlayerBar
@@ -400,14 +752,23 @@ export default function App() {
                 room={activeRoom}
                 yourRole={activeRole}
                 isLocalOffline={isLocalOffline}
+                botDifficulty={botConfig?.difficulty ?? null}
+                isFullscreen={isFullscreen}
                 unreadChatCount={unreadChatCount}
                 muted={muted}
                 onToggleMute={handleToggleMute}
                 onFlipBoard={() => setManualFlip((f) => !f)}
-                onResign={resign}
+                onToggleFullscreen={() => void toggleFullscreen()}
+                onResign={isBotGame ? handleBotResign : resign}
                 onOfferDraw={offerDraw}
                 onRespondDraw={respondDraw}
-                onRequestRematch={isLocalOffline ? handleStartLocalGame : requestRematch}
+                onRequestRematch={
+                  isBotGame
+                    ? handleBotRematch
+                    : isLocalOffline
+                      ? handleStartLocalGame
+                      : requestRematch
+                }
                 onSendChat={sendChat}
                 onLeaveRoom={handleLeaveActive}
                 onTabChange={setActiveSidebarTab}

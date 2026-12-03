@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,6 +9,7 @@
       content="Играйте в классические русские шашки с друзьями в реальном времени по ссылке или коду комнаты."
     />
     <meta name="theme-color" content="#171311" />
+    <meta name="color-scheme" content="dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -22,6 +23,24 @@
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('rus_checkers_theme');
+          var isLight = saved === 'light';
+          var root = document.documentElement;
+          if (isLight) {
+            root.classList.remove('dark');
+          } else {
+            root.classList.add('dark');
+          }
+          var themeMeta = document.querySelector('meta[name="theme-color"]');
+          if (themeMeta) themeMeta.setAttribute('content', isLight ? '#F6F2EB' : '#171311');
+          var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+          if (schemeMeta) schemeMeta.setAttribute('content', isLight ? 'light' : 'dark');
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -29,7 +48,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#171311] text-[#F5EFE6] antialiased selection:bg-[#C88A3B]/30 selection:text-[#F5EFE6]">
+  <body class="bg-[#F6F2EB] text-[#1E1814] dark:bg-[#171311] dark:text-[#F5EFE6] antialiased selection:bg-[#C88A3B]/30 selection:text-[#1E1814] dark:selection:text-[#F5EFE6]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

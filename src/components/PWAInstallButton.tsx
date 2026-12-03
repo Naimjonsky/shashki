@@ -15,7 +15,7 @@ export function PWAInstallButton() {
       <button
         type="button"
         onClick={() => void install()}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#C88A3B]/45 text-xs font-medium text-[#E3AF5B] hover:bg-[#C88A3B]/10 transition-colors whitespace-nowrap shrink-0"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#B87625]/50 dark:border-[#C88A3B]/45 text-xs font-medium text-[#9A5F1A] dark:text-[#E3AF5B] hover:bg-[#C88A3B]/10 transition-colors whitespace-nowrap shrink-0"
       >
         <Download className="w-3.5 h-3.5" />
         <span>Установить</span>
@@ -29,7 +29,7 @@ export function PWAInstallButton() {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#C88A3B]/45 text-xs font-medium text-[#E3AF5B] hover:bg-[#C88A3B]/10 transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#B87625]/50 dark:border-[#C88A3B]/45 text-xs font-medium text-[#9A5F1A] dark:text-[#E3AF5B] hover:bg-[#C88A3B]/10 transition-colors whitespace-nowrap shrink-0"
         >
           <Share className="w-3.5 h-3.5" />
           <span>На экран</span>
@@ -37,20 +37,20 @@ export function PWAInstallButton() {
 
         {showIOSGuide && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
             role="dialog"
             aria-modal="true"
             aria-labelledby="ios-install-title"
             onClick={() => setShowIOSGuide(false)}
           >
             <div
-              className="w-full max-w-sm rounded-xl bg-[#211B18] border border-[#F5EFE6]/15 p-6 shadow-2xl"
+              className="w-full max-w-sm rounded-xl bg-white dark:bg-[#211B18] border border-[#2A201A]/15 dark:border-[#F5EFE6]/15 p-6 shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#F5EFE6]/10">
+              <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#2A201A]/12 dark:border-[#F5EFE6]/10">
                 <h3
                   id="ios-install-title"
-                  className="font-display text-xl font-bold text-[#F5EFE6]"
+                  className="font-display text-xl font-bold text-[#1E1814] dark:text-[#F5EFE6]"
                 >
                   Установка на iPhone и iPad
                 </h3>
@@ -58,23 +58,28 @@ export function PWAInstallButton() {
                   type="button"
                   onClick={() => setShowIOSGuide(false)}
                   aria-label="Закрыть инструкцию"
-                  className="p-1.5 rounded-lg text-[#B7A99A] hover:text-[#F5EFE6]"
+                  className="p-1.5 rounded-lg text-[#6B5D50] dark:text-[#B7A99A] hover:text-[#1E1814] dark:hover:text-[#F5EFE6]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <ol className="mt-4 space-y-2.5 text-sm text-[#D4C6B6] list-decimal list-inside">
+              <ol className="mt-4 space-y-2.5 text-sm text-[#473D33] dark:text-[#D4C6B6] list-decimal list-inside">
                 <li>
-                  Нажмите кнопку <strong className="text-[#F5EFE6]">«Поделиться»</strong> на
+                  Нажмите кнопку{' '}
+                  <strong className="text-[#1E1814] dark:text-[#F5EFE6]">«Поделиться»</strong> на
                   панели Safari.
                 </li>
                 <li>
                   Прокрутите вниз и выберите{' '}
-                  <strong className="text-[#F5EFE6]">«На экран „Домой“»</strong>.
+                  <strong className="text-[#1E1814] dark:text-[#F5EFE6]">
+                    «На экран „Домой“»
+                  </strong>
+                  .
                 </li>
                 <li>
-                  Нажмите <strong className="text-[#F5EFE6]">«Добавить»</strong> в правом верхнем
-                  углу.
+                  Нажмите{' '}
+                  <strong className="text-[#1E1814] dark:text-[#F5EFE6]">«Добавить»</strong> в
+                  правом верхнем углу.
                 </li>
               </ol>
               <button

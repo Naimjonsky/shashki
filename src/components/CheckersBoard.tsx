@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import {
   BOARD_SIZE,
   coordKey,
@@ -20,6 +21,8 @@ interface CheckersBoardProps {
   struckInChain: Coord[];
   lastMoveCoords: { from: Coord; to: Coord } | null;
   flipped: boolean;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
   onMove: (from: Coord, to: Coord) => void;
 }
 
@@ -49,6 +52,8 @@ export function CheckersBoard({
   struckInChain,
   lastMoveCoords,
   flipped,
+  isFullscreen = false,
+  onToggleFullscreen,
   onMove,
 }: CheckersBoardProps) {
   const [selected, setSelected] = useState<Coord | null>(null);
@@ -147,9 +152,13 @@ export function CheckersBoard({
   };
 
   return (
-    <div className="w-full max-w-[580px] mx-auto select-none">
+    <div
+      className={`w-full mx-auto select-none [overflow-anchor:none] ${
+        isFullscreen ? 'max-w-[min(94vw,calc(100dvh-205px))]' : 'max-w-[580px]'
+      }`}
+    >
       {/* Timber frame */}
-      <div className="p-3 sm:p-4 rounded-xl bg-[#2A201A] border border-[#F5EFE6]/12 shadow-2xl">
+      <div className="p-2.5 sm:p-4 rounded-xl bg-[#2A201A] border border-[#F5EFE6]/12 shadow-2xl board-preserve-colors">
         <div className="grid grid-cols-[18px_1fr] gap-1.5 sm:gap-2 items-center">
           {/* Left rank coordinates (8..1) */}
           <div className="grid grid-rows-8 h-full py-0.5 text-[11px] font-mono tabular-nums text-[#C9BAA8]/70">
@@ -291,9 +300,9 @@ export function CheckersBoard({
         </div>
       </div>
 
-      {/* Mandatory capture notice below board */}
-      <div className="mt-2.5 min-h-[20px] flex items-center justify-between text-xs text-[#C9BAA8]">
-        <span>
+      {/* Mandatory capture notice below board (fixed height prevents layout shift) */}
+      <div className="mt-2 h-6 flex items-center justify-between gap-3 text-xs text-[#5C5044] dark:text-[#C9BAA8]">
+        <span className="truncate">
           {canInteract && mustCapture
             ? chainPos
               ? 'Продолжите серию взятий этой же шашкой'
@@ -306,9 +315,25 @@ export function CheckersBoard({
                   ? 'Партия завершена'
                   : 'Ход соперника'}
         </span>
-        {yourRole === 'spectator' && (
-          <span className="text-[#E3AF5B]">Режим зрителя</span>
-        )}
+        <div className="flex items-center gap-3 shrink-0">
+          {yourRole === 'spectator' && (
+            <span className="text-[#9A5F1A] dark:text-[#E3AF5B]">Режим зрителя</span>
+          )}
+          {onToggleFullscreen && (
+            <button
+              type="button"
+              onClick={onToggleFullscreen}
+              className="inline-flex items-center gap-1 text-[#5C5044] dark:text-[#C9BAA8] hover:text-[#1E1814] dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-3.5 h-3.5" />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5" />
+              )}
+              <span>{isFullscreen ? 'Обычный' : 'Полный экран'}</span>
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
