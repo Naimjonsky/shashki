@@ -87,20 +87,20 @@ export function LobbyView({
     BOT_LEVELS.find((l) => l.value === botDifficulty) ?? BOT_LEVELS[1];
 
   return (
-    <main className="max-w-[1160px] mx-auto px-4 sm:px-6 py-8 lg:py-14">
-      <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-10 lg:gap-14 items-center">
+    <main className="max-w-[1160px] mx-auto px-3 sm:px-6 py-6 sm:py-8 lg:py-14 overflow-x-clip">
+      <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-8 lg:gap-14 items-center">
         {/* Left: Editorial Headline + Room Setup */}
-        <div>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-[#1E1814] dark:text-[#F5EFE6] leading-[1.08] text-balance">
+        <div className="min-w-0">
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#1E1814] dark:text-[#F5EFE6] leading-[1.08] text-balance">
             Русские шашки онлайн с друзьями
           </h1>
-          <p className="mt-4 text-base text-[#5C5044] dark:text-[#C9BAA8] leading-relaxed max-w-xl">
+          <p className="mt-3 sm:mt-4 text-sm sm:text-base text-[#5C5044] dark:text-[#C9BAA8] leading-relaxed max-w-xl">
             Создайте приватную комнату по ссылке для игры с другом или сразитесь с
             компьютером на одном из трёх уровней сложности.
           </p>
 
           {/* Segmented mode tabs */}
-          <div className="mt-8 bg-white dark:bg-[#211B18] border border-[#2A201A]/12 dark:border-[#F5EFE6]/10 rounded-xl p-5 sm:p-6 shadow-xs">
+          <div className="mt-6 sm:mt-8 bg-white dark:bg-[#211B18] border border-[#2A201A]/12 dark:border-[#F5EFE6]/10 rounded-xl p-4 sm:p-6 shadow-xs">
             <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#EAE3D8] dark:bg-[#171311] mb-6">
               <button
                 type="button"
@@ -182,7 +182,7 @@ export function LobbyView({
                         key={opt.value}
                         type="button"
                         onClick={() => setPreferredSide(opt.value)}
-                        className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${
+                        className={`py-2 px-1.5 sm:px-3 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap truncate ${
                           preferredSide === opt.value
                             ? 'bg-[#FDF5E9] dark:bg-[#2E241C] border-[#B87625] dark:border-[#C88A3B] text-[#1E1814] dark:text-[#F5EFE6]'
                             : 'bg-[#FAF7F2] dark:bg-[#171311] border-[#2A201A]/12 dark:border-[#F5EFE6]/10 text-[#6B5D50] dark:text-[#B7A99A] hover:text-[#1E1814] dark:hover:text-[#F5EFE6]'
@@ -210,7 +210,7 @@ export function LobbyView({
                         key={opt.value}
                         type="button"
                         onClick={() => setTimeControlSec(opt.value)}
-                        className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${
+                        className={`py-2 px-1.5 sm:px-3 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap truncate ${
                           timeControlSec === opt.value
                             ? 'bg-[#FDF5E9] dark:bg-[#2E241C] border-[#B87625] dark:border-[#C88A3B] text-[#1E1814] dark:text-[#F5EFE6]'
                             : 'bg-[#FAF7F2] dark:bg-[#171311] border-[#2A201A]/12 dark:border-[#F5EFE6]/10 text-[#6B5D50] dark:text-[#B7A99A] hover:text-[#1E1814] dark:hover:text-[#F5EFE6]'
@@ -306,7 +306,7 @@ export function LobbyView({
                         key={lvl.value}
                         type="button"
                         onClick={() => setBotDifficulty(lvl.value)}
-                        className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${
+                        className={`py-2 px-1.5 sm:px-3 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap truncate ${
                           botDifficulty === lvl.value
                             ? 'bg-[#FDF5E9] dark:bg-[#2E241C] border-[#B87625] dark:border-[#C88A3B] text-[#1E1814] dark:text-[#F5EFE6]'
                             : 'bg-[#FAF7F2] dark:bg-[#171311] border-[#2A201A]/12 dark:border-[#F5EFE6]/10 text-[#6B5D50] dark:text-[#B7A99A] hover:text-[#1E1814] dark:hover:text-[#F5EFE6]'
@@ -337,7 +337,7 @@ export function LobbyView({
                         key={opt.value}
                         type="button"
                         onClick={() => setBotPlayerSide(opt.value)}
-                        className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${
+                        className={`py-2 px-1.5 sm:px-3 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap truncate ${
                           botPlayerSide === opt.value
                             ? 'bg-[#FDF5E9] dark:bg-[#2E241C] border-[#B87625] dark:border-[#C88A3B] text-[#1E1814] dark:text-[#F5EFE6]'
                             : 'bg-[#FAF7F2] dark:bg-[#171311] border-[#2A201A]/12 dark:border-[#F5EFE6]/10 text-[#6B5D50] dark:text-[#B7A99A] hover:text-[#1E1814] dark:hover:text-[#F5EFE6]'

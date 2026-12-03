@@ -153,13 +153,13 @@ export function CheckersBoard({
 
   return (
     <div
-      className={`w-full mx-auto select-none [overflow-anchor:none] ${
+      className={`w-full min-w-0 mx-auto select-none [overflow-anchor:none] ${
         isFullscreen ? 'max-w-[min(94vw,calc(100dvh-205px))]' : 'max-w-[580px]'
       }`}
     >
       {/* Timber frame */}
-      <div className="p-2.5 sm:p-4 rounded-xl bg-[#2A201A] border border-[#F5EFE6]/12 shadow-2xl board-preserve-colors">
-        <div className="grid grid-cols-[18px_1fr] gap-1.5 sm:gap-2 items-center">
+      <div className="p-2.5 sm:p-4 rounded-xl bg-[#2A201A] border border-[#F5EFE6]/12 shadow-2xl board-preserve-colors overflow-hidden">
+        <div className="grid grid-cols-[16px_minmax(0,1fr)] sm:grid-cols-[18px_minmax(0,1fr)] gap-1.5 sm:gap-2 items-center">
           {/* Left rank coordinates (8..1) */}
           <div className="grid grid-rows-8 h-full py-0.5 text-[11px] font-mono tabular-nums text-[#C9BAA8]/70">
             {rowIndices.map((r) => (
@@ -171,7 +171,7 @@ export function CheckersBoard({
 
           {/* 8x8 Square Grid */}
           <div
-            className="aspect-square w-full grid grid-cols-8 grid-rows-8 rounded-sm overflow-hidden border border-[#140F0C]"
+            className="aspect-square w-full min-w-0 grid grid-cols-8 grid-rows-8 rounded-sm overflow-hidden border border-[#140F0C]"
             role="grid"
             aria-label="Доска для русских шашек"
           >

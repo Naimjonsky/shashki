@@ -12,6 +12,13 @@
   html {
     font-family: var(--font-sans);
     color-scheme: light;
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  body {
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   html.dark {

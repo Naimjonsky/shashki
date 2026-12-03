@@ -436,23 +436,23 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F2EB] text-[#1E1814] dark:bg-[#171311] dark:text-[#F5EFE6] transition-colors duration-150">
+    <div className="min-h-screen flex flex-col bg-[#F6F2EB] text-[#1E1814] dark:bg-[#171311] dark:text-[#F5EFE6] transition-colors duration-150 overflow-x-clip">
       {/* Top Bar Contract: Brand — Nav Links — 1 Primary Action */}
       {!isFullscreen && (
         <>
           <header className="border-b border-[#2A201A]/12 dark:border-[#F5EFE6]/10 bg-[#EFE9DF] dark:bg-[#1B1613]">
-            <div className="max-w-[1160px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
+            <div className="max-w-[1160px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-6">
               <button
                 type="button"
                 onClick={() => {
                   if (activeRoom) handleLeaveActive();
                 }}
-                className="font-display text-2xl font-bold tracking-tight text-[#1E1814] dark:text-[#F5EFE6] whitespace-nowrap shrink-0 hover:text-[#9A5F1A] dark:hover:text-[#E3AF5B] transition-colors"
+                className="font-display text-lg sm:text-2xl font-bold tracking-tight text-[#1E1814] dark:text-[#F5EFE6] whitespace-nowrap shrink-0 hover:text-[#9A5F1A] dark:hover:text-[#E3AF5B] transition-colors"
               >
                 Шашечный клуб
               </button>
 
-              <nav className="flex items-center gap-3 sm:gap-5 text-sm font-medium text-[#5C5044] dark:text-[#C9BAA8]">
+              <nav className="flex items-center gap-2.5 sm:gap-5 text-xs sm:text-sm font-medium text-[#5C5044] dark:text-[#C9BAA8] min-w-0">
                 <button
                   type="button"
                   onClick={() => setRulesOpen(true)}
@@ -478,7 +478,7 @@ export default function App() {
                   title={
                     theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'
                   }
-                  className="inline-flex items-center gap-1.5 hover:text-[#1E1814] dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 p-1 sm:p-0 hover:text-[#1E1814] dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0"
                 >
                   {theme === 'dark' ? (
                     <Sun className="w-4 h-4 text-[#E3AF5B]" />
@@ -496,13 +496,13 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleHeaderAction}
-                  className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#C88A3B] text-[#171311] hover:bg-[#D79949] transition-colors whitespace-nowrap shrink-0"
+                  className="px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-semibold bg-[#C88A3B] text-[#171311] hover:bg-[#D79949] transition-colors whitespace-nowrap shrink-0"
                 >
                   {activeRoom
                     ? 'Новая игра'
                     : isOnline && connectionStatus === 'connected'
                       ? 'Быстрая игра'
-                      : 'Играть офлайн'}
+                      : 'Офлайн'}
                 </button>
               </div>
             </div>
@@ -555,8 +555,8 @@ export default function App() {
           />
         </div>
       ) : isFullscreen ? (
-        <main className="flex-1 min-h-dvh w-full flex flex-col justify-center px-3 sm:px-6 py-3">
-          <div className="w-full max-w-[min(94vw,calc(100dvh-205px))] mx-auto space-y-2">
+        <main className="flex-1 min-h-dvh w-full flex flex-col justify-center px-3 sm:px-6 py-3 overflow-x-clip">
+          <div className="w-full max-w-[min(100%,calc(100dvh-205px))] mx-auto space-y-2 min-w-0">
             {/* Compact Fullscreen Toolbar */}
             <div className="flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-1.5">
@@ -678,7 +678,7 @@ export default function App() {
           </div>
         </main>
       ) : (
-        <main className="flex-1 max-w-[1160px] w-full mx-auto px-4 sm:px-6 py-4 lg:py-8">
+        <main className="flex-1 max-w-[1160px] w-full mx-auto px-3 sm:px-6 py-4 lg:py-8 overflow-x-clip">
           {errorMessage && (
             <div
               role="alert"
@@ -695,9 +695,9 @@ export default function App() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 lg:gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 lg:gap-8 items-start">
             {/* Board Column */}
-            <div className="space-y-3 max-w-[580px] w-full mx-auto">
+            <div className="space-y-3 max-w-[580px] w-full min-w-0 mx-auto">
               <PlayerBar
                 color={topColor}
                 slot={activeRoom.players[topColor]}
@@ -747,7 +747,7 @@ export default function App() {
             </div>
 
             {/* Sidebar Column */}
-            <div className="w-full lg:sticky lg:top-6">
+            <div className="w-full min-w-0 lg:sticky lg:top-6">
               <RoomSidebar
                 room={activeRoom}
                 yourRole={activeRole}

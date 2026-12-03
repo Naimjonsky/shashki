@@ -15,10 +15,12 @@ export function PWAInstallButton() {
       <button
         type="button"
         onClick={() => void install()}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#B87625]/50 dark:border-[#C88A3B]/45 text-xs font-medium text-[#9A5F1A] dark:text-[#E3AF5B] hover:bg-[#C88A3B]/10 transition-colors whitespace-nowrap shrink-0"
+        aria-label="Установить приложение"
+        title="Установить приложение"
+        className="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg border border-[#B87625]/50 dark:border-[#C88A3B]/45 text-xs font-medium text-[#9A5F1A] dark:text-[#E3AF5B] hover:bg-[#C88A3B]/10 transition-colors whitespace-nowrap shrink-0"
       >
         <Download className="w-3.5 h-3.5" />
-        <span>Установить</span>
+        <span className="hidden sm:inline">Установить</span>
       </button>
     );
   }
@@ -29,10 +31,12 @@ export function PWAInstallButton() {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#B87625]/50 dark:border-[#C88A3B]/45 text-xs font-medium text-[#9A5F1A] dark:text-[#E3AF5B] hover:bg-[#C88A3B]/10 transition-colors whitespace-nowrap shrink-0"
+          aria-label="Установить на экран Домой"
+          title="Установить на экран Домой"
+          className="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg border border-[#B87625]/50 dark:border-[#C88A3B]/45 text-xs font-medium text-[#9A5F1A] dark:text-[#E3AF5B] hover:bg-[#C88A3B]/10 transition-colors whitespace-nowrap shrink-0"
         >
           <Share className="w-3.5 h-3.5" />
-          <span>На экран</span>
+          <span className="hidden sm:inline">На экран</span>
         </button>
 
         {showIOSGuide && (

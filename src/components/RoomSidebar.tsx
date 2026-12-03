@@ -152,16 +152,16 @@ export function RoomSidebar({
     <aside className="flex flex-col h-full bg-white dark:bg-[#211B18] border border-[#2A201A]/12 dark:border-[#F5EFE6]/10 rounded-xl overflow-hidden shadow-xs">
       {/* Room header + invite link */}
       <div className="p-4 border-b border-[#2A201A]/10 dark:border-[#F5EFE6]/10">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <div className="text-xs text-[#6B5D50] dark:text-[#B7A99A]">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="min-w-0">
+            <div className="text-xs text-[#6B5D50] dark:text-[#B7A99A] truncate">
               {botDifficulty
                 ? 'Партия с ботом'
                 : isLocalOffline
                   ? 'Режим игры'
                   : 'Код комнаты'}
             </div>
-            <div className="font-mono text-lg font-semibold tracking-wider text-[#1E1814] dark:text-[#F5EFE6] tabular-nums">
+            <div className="font-mono text-base sm:text-lg font-semibold tracking-wider text-[#1E1814] dark:text-[#F5EFE6] tabular-nums truncate">
               {botDifficulty
                 ? botDifficulty === 'easy'
                   ? 'Лёгкий'
@@ -224,7 +224,7 @@ export function RoomSidebar({
           )}
 
           {isPlayer && (
-            <div className="mt-3 flex items-center justify-between gap-3">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
               <button
                 type="button"
                 onClick={onRequestRematch}
@@ -259,7 +259,7 @@ export function RoomSidebar({
               Вы предложили ничью. Ожидаем ответа соперника.
             </p>
           ) : (
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-medium text-[#1E1814] dark:text-[#F5EFE6]">
                 Соперник предлагает ничью
               </span>

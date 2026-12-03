@@ -60,7 +60,7 @@ export function PlayerBar({
           : 'bg-white dark:bg-[#211B18] border-[#2A201A]/12 dark:border-[#F5EFE6]/10'
       }`}
     >
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-3 flex-1 min-w-0 overflow-hidden">
         {/* Piece swatch */}
         <span
           className={`w-6 h-6 rounded-full shrink-0 border board-preserve-colors ${
